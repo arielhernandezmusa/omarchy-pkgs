@@ -1,0 +1,19 @@
+# This package kept evdi-dkms from building for its kernel, so its kernel is
+# left without evdi once it goes. Install evdi-dkms's copy wherever it is
+# missing; kernels that already have one, or that another Omarchy evdi package
+# still covers, are left as they are.
+post_remove() {
+  command -v dkms >/dev/null || return 0
+
+  local src ver dir kver
+  for src in /usr/src/evdi-*/dkms.conf; do
+    [[ -f $src ]] || continue
+    ver=${src%/dkms.conf}
+    ver=${ver#/usr/src/evdi-}
+    for dir in /usr/lib/modules/*/; do
+      kver=$(basename "$dir")
+      [[ -d $dir/build/include && -d $dir/kernel ]] || continue
+      dkms install "evdi/$ver" -k "$kver" >/dev/null 2>&1 || true
+    done
+  done
+}
